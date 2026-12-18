@@ -1,0 +1,61 @@
+import json
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+policy = json.loads(
+    (ROOT / "iam/backup-policy.json").read_text()
+)
+
+
+def as_list(value):
+    return value if isinstance(value, list) else [value]
+
+
+def evaluate(action, resource):
+    allowed = False
+
+    for statement in policy["Statement"]:
+
+        action_matches = any(
+            fnmatchcase(action.lower(), pattern.lower())
+            for pattern in as_list(statement["Action"])
+        )
+
+        resource_matches = any(
+            fnmatchcase(resource, pattern)
+            for pattern in as_list(statement["Resource"])
+        )
+
+        if action_matches and resource_matches:
+
+            if statement["Effect"] == "Deny":
+                return "explicitDeny"
+
+            if statement["Effect"] == "Allow":
+                allowed = True
+
+    return "allowed" if allowed else "implicitDeny"
+
+
+base = "arn:aws:s3:::db-ops-demo/"
+
+tests = [
+    ("s3:PutObject", "backups/db.sql", "allowed"),
+    ("s3:GetObject", "backups/db.sql", "implicitDeny"),
+    ("s3:DeleteObject", "backups/db.sql", "explicitDeny"),
+    ("s3:PutObject", "reports/db.sql", "implicitDeny"),
+    ("s3:DeleteObjectVersion", "backups/db.sql", "explicitDeny"),
+]
+
+for action, key, expected in tests:
+    actual = evaluate(action, base + key)
+
+    assert actual == expected, (
+        f"{action}: expected {expected}, got {actual}"
+    )
+
+    print(f"PASS | {action} | {actual}")
+
+print(f"\nAll {len(tests)} tests passed.")
