@@ -1,0 +1,59 @@
+
+{
+  "vpc_cidr": "10.0.0.0/16",
+  "subnets": [
+    {
+      "name": "public-a",
+      "az": "a",
+      "tier": "public",
+      "cidr": "10.0.1.0/24",
+      "default_route": "igw"
+    },
+    {
+      "name": "public-b",
+      "az": "b",
+      "tier": "public",
+      "cidr": "10.0.2.0/24",
+      "default_route": "igw"
+    },
+    {
+      "name": "app-a",
+      "az": "a",
+      "tier": "application",
+      "cidr": "10.0.11.0/24",
+      "default_route": "nat-a"
+    },
+    {
+      "name": "app-b",
+      "az": "b",
+      "tier": "application",
+      "cidr": "10.0.12.0/24",
+      "default_route": "nat-b"
+    },
+    {
+      "name": "db-a",
+      "az": "a",
+      "tier": "database",
+      "cidr": "10.0.21.0/24",
+      "default_route": null
+    },
+    {
+      "name": "db-b",
+      "az": "b",
+      "tier": "database",
+      "cidr": "10.0.22.0/24",
+      "default_route": null
+    }
+  ],
+  "security_groups": {
+    "alb-sg": [
+      {"protocol": "tcp", "port": 443, "source": "0.0.0.0/0"}
+    ],
+    "app-sg": [
+      {"protocol": "tcp", "port": 8080, "source": "alb-sg"}
+    ],
+    "db-sg": [
+      {"protocol": "tcp", "port": 5432, "source": "app-sg"}
+    ]
+  }
+}
