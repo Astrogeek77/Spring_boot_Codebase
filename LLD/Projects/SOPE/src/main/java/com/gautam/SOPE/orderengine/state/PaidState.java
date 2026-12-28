@@ -1,12 +1,10 @@
 package com.gautam.SOPE.orderengine.state;
 
-import com.gautam.SOPE.orderengine.model.Order;
-
 public class PaidState implements OrderState {
     @Override
-    public void next(Order order) {
+    public OrderState next() {
         System.out.println("Order has been shipped!");
-        order.setState(new ShippedState());
+        return new ShippedState();
     }
 
     @Override

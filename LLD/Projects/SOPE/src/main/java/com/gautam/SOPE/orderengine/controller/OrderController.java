@@ -23,9 +23,15 @@ public class OrderController {
     // Phase 1: Strategy Pattern (Payment)
     // ==========================================
     @PostMapping("/checkout")
-    public String checkout(@RequestParam String type, @RequestParam BigDecimal amount) {
-        paymentService.checkout(type, amount);
-        return "Payment processed via " + type;
+    public String simulatePayment(@RequestParam String type, @RequestParam BigDecimal amount) {
+        return paymentService.checkout(type, amount).message();
+    }
+
+    @PostMapping("/{id}/checkout")
+    public String checkoutOrder(@PathVariable Long id,
+                                @RequestParam String type,
+                                @RequestParam BigDecimal amount) {
+        return orderService.checkoutOrder(id, type, amount).message();
     }
 
     // ==========================================

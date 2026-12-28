@@ -6,9 +6,10 @@ import java.math.BigDecimal;
 @Service
 public class CreditCardStrategy implements PaymentStrategy {
     @Override
-    public void processPayment(BigDecimal amount) {
-        // Real logic would involve an external API call here
-        System.out.println("Processing Credit Card payment of: " + amount);
+    public PaymentResult processPayment(BigDecimal amount) {
+        // This is a deterministic simulation, not a real payment authorization.
+        System.out.println("Simulating Credit Card payment of: " + amount);
+        return PaymentResult.approved("Credit card simulation approved");
     }
 
     @Override

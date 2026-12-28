@@ -1,5 +1,6 @@
 package com.gautam.SOPE.orderengine.service;
 
+import com.gautam.SOPE.orderengine.payment.PaymentResult;
 import com.gautam.SOPE.orderengine.payment.PaymentStrategy;
 import org.springframework.stereotype.Service;
 
@@ -21,13 +22,16 @@ public class PaymentService {
                 .collect(Collectors.toMap(PaymentStrategy::getPaymentType, Function.identity()));
     }
 
-    public void checkout(String paymentType, BigDecimal amount) {
-        PaymentStrategy strategy = paymentStrategies.get(paymentType);
+    public PaymentResult checkout(String paymentType, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Payment amount must be greater than zero.");
+        }
 
+        PaymentStrategy strategy = paymentStrategies.get(paymentType);
         if (strategy == null) {
             throw new IllegalArgumentException("Invalid payment type: " + paymentType);
         }
 
-        strategy.processPayment(amount);
+        return strategy.processPayment(amount);
     }
 }

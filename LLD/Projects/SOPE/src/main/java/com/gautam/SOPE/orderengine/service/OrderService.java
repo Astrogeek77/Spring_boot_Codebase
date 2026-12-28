@@ -1,11 +1,13 @@
 package com.gautam.SOPE.orderengine.service;
 
-import com.gautam.SOPE.orderengine.event.OrderPlacedEvent; // Import this
+import com.gautam.SOPE.orderengine.event.OrderPlacedEvent;
 import com.gautam.SOPE.orderengine.exception.OrderNotFoundException;
 import com.gautam.SOPE.orderengine.model.Order;
-import org.springframework.context.ApplicationEventPublisher; // Import this
+import com.gautam.SOPE.orderengine.payment.PaymentResult;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -18,9 +20,11 @@ public class OrderService {
 
     // Spring's Event Broadcaster
     private final ApplicationEventPublisher eventPublisher;
+    private final PaymentService paymentService;
 
-    public OrderService(ApplicationEventPublisher eventPublisher) {
+    public OrderService(ApplicationEventPublisher eventPublisher, PaymentService paymentService) {
         this.eventPublisher = eventPublisher;
+        this.paymentService = paymentService;
     }
 
     public Long createOrder() {
@@ -28,28 +32,40 @@ public class OrderService {
         Order order = new Order();
         orderDatabase.put(id, order);
 
-        // --- THE CHANGE IS HERE ---
-        // We publish the event. The service doesn't know WHO is listening.
-        // It just says "Job done, here is the event."
-        System.out.println("1. Service: Order saved to database.");
+        System.out.println("Order stored in process memory: " + id);
         eventPublisher.publishEvent(new OrderPlacedEvent(this, order));
 
         return id;
     }
 
-    // ... (keep the other methods like advanceOrderStatus same as before) ...
-    public String advanceOrderStatus(Long orderId) {
-        Order order = orderDatabase.get(orderId);
-        if (order == null) {
-            // Change this line:
-            throw new OrderNotFoundException("Order with ID " + orderId + " does not exist.");
+    public PaymentResult checkoutOrder(Long orderId, String paymentType, BigDecimal amount) {
+        Order order = getOrder(orderId);
+        if (!order.acceptsPayment()) {
+            throw new IllegalStateException("Order " + orderId + " is not awaiting payment.");
         }
+
+        PaymentResult result = paymentService.checkout(paymentType, amount);
+        if (result.approved()) {
+            order.confirmPayment(result);
+        }
+        return result;
+    }
+
+    public String advanceOrderStatus(Long orderId) {
+        Order order = getOrder(orderId);
         order.nextState();
         return order.getState().getClass().getSimpleName();
     }
 
-    public String getStatus(Long orderId) {
+    private Order getOrder(Long orderId) {
         Order order = orderDatabase.get(orderId);
-        return order != null ? order.getState().getClass().getSimpleName() : "Not Found";
+        if (order == null) {
+            throw new OrderNotFoundException("Order with ID " + orderId + " does not exist.");
+        }
+        return order;
+    }
+
+    public String getStatus(Long orderId) {
+        return getOrder(orderId).getState().getClass().getSimpleName();
     }
 }

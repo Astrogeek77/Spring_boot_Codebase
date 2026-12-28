@@ -1,5 +1,6 @@
 package com.gautam.SOPE.orderengine.model;
 
+import com.gautam.SOPE.orderengine.payment.PaymentResult;
 import com.gautam.SOPE.orderengine.state.OrderState;
 import com.gautam.SOPE.orderengine.state.NewState;
 
@@ -12,17 +13,21 @@ public class Order {
         this.state = new NewState();
     }
 
-    public void setState(OrderState state) {
-        this.state = state;
-    }
-
     public OrderState getState() {
         return state;
     }
 
-    // The "Request" methods that delegate to the current state
+    public boolean acceptsPayment() {
+        return state.acceptsPayment();
+    }
+
+    public void confirmPayment(PaymentResult result) {
+        state = state.paymentSucceeded(result);
+    }
+
+    // Lifecycle progression is separate from payment authorization.
     public void nextState() {
-        state.next(this);
+        state = state.next();
     }
 
     public void printStatus() {

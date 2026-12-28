@@ -1,69 +1,52 @@
-# Smart Order Processing Engine (SOPE) 🚀
+# Smart Order Processing Engine (SOPE)
 
-> A robust, event-driven Spring Boot backend demonstrating advanced design patterns and production-ready architecture.
+SOPE is a small Spring Boot learning application with separate demonstrations of payment strategies, an order state machine, pricing decorators, and asynchronous Spring application events. It is an educational prototype; orders currently live in process memory, payment providers only print simulated messages, and the event listeners do not reserve inventory or send email.
 
-## 📋 Project Overview
-This project is a backend simulation of an e-commerce order processing system. It is designed specifically to demonstrate **clean architecture**, **SOLID principles**, and the practical application of **GoF Design Patterns** in a modern Spring Boot ecosystem. 
+## Current examples
 
-Unlike simple CRUD applications, SOPE handles complex business logic like dynamic pricing, state transitions, and asynchronous notifications without tight coupling.
+- **Strategy:** `PaymentService` selects a Spring-managed payment strategy by type (`CREDIT_CARD`, `PAYPAL`, or `BITCOIN`). These strategies are simulations and do not contact providers.
+- **State:** an in-memory order starts New, becomes Paid only after an approved simulated payment, then can advance to Shipped. A declined payment leaves it New.
+- **Decorator:** base price can be wrapped with a 10% tax and/or a fixed `5.00` packaging charge. The demo does not define currency or jurisdiction-specific tax rules.
+- **Spring application events:** order creation publishes an in-process event to asynchronous listeners that print simulated email/inventory messages. They are not durable integrations.
+- **Errors:** missing orders return 404, invalid payment inputs return 400, and invalid order transitions return 409. Unexpected exceptions return 500.
 
-## 🏗️ Architecture & Design Patterns
-This project moves beyond "Hello World" by implementing specific patterns to solve real architectural problems:
+## Technology and environment
 
-| Pattern | Component | Problem Solved |
-| :--- | :--- | :--- |
-| **Strategy Pattern** | Payment Service | Allows switching between payment methods (Credit Card, PayPal, BitCoin) at runtime without modifying core logic. Adheres to the **Open/Closed Principle**. |
-| **State Pattern** | Order Lifecycle | Manages complex state transitions (`New` -> `Paid` -> `Shipped`) polymorphically, eliminating massive `if-else` blocks and ensuring valid transition rules. |
-| **Decorator Pattern** | Pricing Engine | Enables dynamic calculation of order totals by "wrapping" the base price with tax, shipping, or packaging fees in any combination. |
-| **Observer Pattern** | Notification System | Uses Spring Events (`ApplicationEventPublisher`) to decouple the Order Service from Email/Inventory services. Allows for **Asynchronous** processing. |
-| **Factory (Spring IoC)** | Payment Factory | Leverages Spring's Dependency Injection to automatically detect and inject the correct strategies at runtime. |
+- Java 25 (configured in `pom.xml`; tested with OpenJDK 25.0.5.1)
+- Spring Boot 4.0.1
+- Maven Wrapper 3.3.4, configured to use Maven 3.9.12
+- Spring MVC, Spring Data JPA, H2, JUnit 5
 
-## 🛠️ Tech Stack
-* **Core:** Java 21, Spring Boot 3.x
-* **Data:** Spring Data JPA, H2 Database (In-Memory for demo)
-* **Testing:** JUnit 5, Mockito
-* **Tools:** Maven, Lombok (Optional), Postman
+JPA and H2 are on the classpath, but the order store is currently an in-memory `ConcurrentHashMap`; no JPA entity or repository persists orders.
 
-## 🌟 Key Features
-* **Asynchronous Event Handling:** Uses `@Async` to handle non-blocking tasks (like email simulation) to improve API response times.
-* **Global Exception Handling:** Centralized error management using `@ControllerAdvice` to return standardized JSON error responses (e.g., `404 Not Found` vs `500 Internal Error`).
-* **Extensible Design:** New payment methods or pricing rules can be added by creating new classes, not touching existing code.
+## Run locally
 
-## 🚀 How to Run
-1.  **Clone the repository:**
-    ```bash
-    git clone [https://github.com/yourusername/smart-order-engine.git](https://github.com/yourusername/smart-order-engine.git)
-    ```
-2.  **Build the project:**
-    ```bash
-    mvn clean install
-    ```
-3.  **Run the application:**
-    ```bash
-    mvn spring-boot:run
-    ```
-4.  The server will start on `http://localhost:8080`.
+From the SOPE project directory:
 
-## 🔌 API Endpoints (Testing Guide)
-
-### 1. Payment (Strategy Pattern)
-* **POST** `/api/orders/checkout?type=CREDIT_CARD&amount=100`
-* *Response:* "Payment processed via CREDIT_CARD"
-
-### 2. Order Lifecycle (State Pattern & Async Events)
-* **POST** `/api/orders/create`
-    * *Creates a new order. Watch console logs for Async Email/Inventory events.*
-* **POST** `/api/orders/{id}/next`
-    * *Moves order state forward (New -> Paid -> Shipped).*
-
-### 3. Pricing Engine (Decorator Pattern)
-* **GET** `/api/orders/price?cost=100&tax=true&pack=true`
-    * *Calculates total cost with Tax (+10%) and Packaging (+$5).*
-
-## 🧪 Testing
-Run the comprehensive test suite including Unit Tests for logic and Integration Tests for persistence:
 ```bash
-mvn test
+./mvnw test
+./mvnw spring-boot:run
 ```
----
-Created by Gautam Jain as a demonstration of advanced Spring Boot architecture.
+
+The server uses `http://localhost:8080` by default. A compatible JDK must be installed; Java 25 is the version configured by this project.
+
+## Current endpoints
+
+| Method | Path | Behavior |
+|---|---|---|
+| `POST` | `/api/orders/checkout?type=CREDIT_CARD&amount=100` | Runs the payment strategy demonstration without changing an order. |
+| `POST` | `/api/orders/create` | Creates a process-local order and publishes the simulated event. |
+| `POST` | `/api/orders/{id}/checkout?type=CREDIT_CARD&amount=100` | Runs a payment simulation for that order; approval moves New to Paid, decline leaves it New. |
+| `POST` | `/api/orders/{id}/next` | Advances a paid order to Shipped; an unpaid order receives a conflict response. |
+| `GET` | `/api/orders/{id}` | Returns the plain-text state; a missing order returns the JSON 404 error body. |
+| `GET` | `/api/orders/price?cost=100&tax=true&pack=true` | Applies 10% tax and a fixed 5.00 packaging amount. |
+
+These endpoints have no authentication, customer ownership checks, or durable storage. Payment, inventory, and email remain simulations; the deterministic payment strategies currently approve valid positive amounts. Do not send real payment data.
+
+## Tests
+
+Run `./mvnw test`. The current suite has 2 state tests, 4 order-service tests, and 1 Spring context-load test. The latest run passed all 7 tests. This is not comprehensive API, concurrency, or persistence coverage.
+
+## Documentation
+
+See [`docs/README.md`](docs/README.md) for the audit, requirements, architecture, learning guide, roadmap, and tracker. The proposed requirements and architecture describe future work and must not be read as current features.

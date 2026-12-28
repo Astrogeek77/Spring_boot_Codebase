@@ -7,8 +7,10 @@ import java.math.BigDecimal;
 @Service
 public class BitcoinStrategy implements PaymentStrategy{
     @Override
-    public void processPayment(BigDecimal amount) {
-        System.out.println("Liquidating Bitcoins for amount: " + amount);
+    public PaymentResult processPayment(BigDecimal amount) {
+        // This is a deterministic simulation; no cryptocurrency is transferred.
+        System.out.println("Simulating Bitcoin payment of: " + amount);
+        return PaymentResult.approved("Bitcoin simulation approved");
     }
 
     @Override
