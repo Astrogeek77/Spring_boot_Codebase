@@ -1,0 +1,55 @@
+{
+  "instances": [
+    {
+      "name": "sope-app-a",
+      "role": "application",
+      "instance_type": "m7i.large",
+      "az": "a",
+      "subnet": "app-a",
+      "public_ip": false,
+      "iam_role": "sope-app-role",
+      "imds_v2_required": true,
+      "volumes": [
+        {
+          "name": "app-root",
+          "purpose": "root",
+          "type": "gp3",
+          "size_gib": 20,
+          "encrypted": true,
+          "delete_on_termination": true,
+          "az": "a"
+        }
+      ]
+    },
+    {
+      "name": "sope-db-a",
+      "role": "database",
+      "instance_type": "r7i.large",
+      "az": "a",
+      "subnet": "db-a",
+      "public_ip": false,
+      "iam_role": "sope-db-role",
+      "imds_v2_required": true,
+      "volumes": [
+        {
+          "name": "db-root",
+          "purpose": "root",
+          "type": "gp3",
+          "size_gib": 20,
+          "encrypted": true,
+          "delete_on_termination": true,
+          "az": "a"
+        },
+        {
+          "name": "postgres-data",
+          "purpose": "database-data",
+          "type": "gp3",
+          "size_gib": 100,
+          "encrypted": true,
+          "delete_on_termination": false,
+          "az": "a"
+        }
+      ]
+    }
+  ]
+}
